@@ -1,0 +1,6 @@
+{
+  "name": "FluentAI",
+  "description": "Your personal AI English learning coach with chat, grammar checking, speaking practice, interview prep, daily Telugu-assisted vocabulary, and progress tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

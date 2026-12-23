@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        data.totalSessions is int && data.totalSessions >= 0 && data.totalSessions <= 100000 &&
+        data.grammarCorrections is int && data.grammarCorrections >= 0 && data.grammarCorrections <= 100000 &&
+        data.vocabularyLearned is int && data.vocabularyLearned >= 0 && data.vocabularyLearned <= 100000 &&
+        data.speakingSessions is int && data.speakingSessions >= 0 && data.speakingSessions <= 100000 &&
+        data.interviewSessions is int && data.interviewSessions >= 0 && data.interviewSessions <= 100000 &&
+        data.chatMessages is int && data.chatMessages >= 0 && data.chatMessages <= 100000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return (data.sender == 'USER' || data.sender == 'AI') &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+        (!('teluguNote' in data) || (data.teluguNote is string && data.teluguNote.size() <= 2000)) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidGrammarCheck(data) {
+      return data.originalText is string && data.originalText.size() >= 1 && data.originalText.size() <= 1500 &&
+        data.correctedText is string && data.correctedText.size() >= 1 && data.correctedText.size() <= 1500 &&
+        data.explanation is string && data.explanation.size() >= 1 && data.explanation.size() <= 2500 &&
+        data.mistakesCount is int && data.mistakesCount >= 0 && data.mistakesCount <= 100 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSpeakingSession(data) {
+      return data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 200 &&
+        data.transcript is string && data.transcript.size() >= 1 && data.transcript.size() <= 3000 &&
+        data.feedback is string && data.feedback.size() >= 1 && data.feedback.size() <= 3000 &&
+        data.score is int && data.score >= 0 && data.score <= 100 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidInterviewSession(data) {
+      return data.jobRole is string && data.jobRole.size() >= 1 && data.jobRole.size() <= 100 &&
+        data.question is string && data.question.size() >= 1 && data.question.size() <= 1000 &&
+        data.sampleAnswer is string && data.sampleAnswer.size() >= 1 && data.sampleAnswer.size() <= 2500 &&
+        data.explanation is string && data.explanation.size() >= 1 && data.explanation.size() <= 2000 &&
+        (!('userAnswer' in data) || (data.userAnswer is string && data.userAnswer.size() <= 3000)) &&
+        (!('aiFeedback' in data) || (data.aiFeedback is string && data.aiFeedback.size() <= 2500)) &&
+        (!('score' in data) || (data.score is int && data.score >= 0 && data.score <= 100)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyVocab(data, dateKey) {
+      return data.dateKey == dateKey &&
+        isValidDateKey(data.dateKey) &&
+        data.words is list && data.words.size() == 5 && data.words[0] is map &&
+        data.learnedWords is list && data.learnedWords.size() <= 5 &&
+        (data.learnedWords.size() == 0 || data.learnedWords[0] is string) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidActivityLog(data, dateKey) {
+      return data.dateKey == dateKey &&
+        isValidDateKey(data.dateKey) &&
+        data.sessionsCount is int && data.sessionsCount >= 0 && data.sessionsCount <= 500 &&
+        data.grammarCount is int && data.grammarCount >= 0 && data.grammarCount <= 500 &&
+        data.speakingCount is int && data.speakingCount >= 0 && data.speakingCount <= 500 &&
+        data.vocabCount is int && data.vocabCount >= 0 && data.vocabCount <= 500 &&
+        data.interviewCount is int && data.interviewCount >= 0 && data.interviewCount <= 500 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- USER-ISOLATED COLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'totalSessions', 'grammarCorrections', 'vocabularyLearned', 'speakingSessions', 'interviewSessions', 'chatMessages', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'photoUrl', 'totalSessions', 'grammarCorrections', 'vocabularyLearned', 'speakingSessions', 'interviewSessions', 'chatMessages', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'totalSessions', 'grammarCorrections', 'vocabularyLearned', 'speakingSessions', 'interviewSessions', 'chatMessages', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Chat Messages
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll(['sender', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['sender', 'text', 'teluguNote', 'createdAt']) &&
+          isValidChatMessage(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      // Grammar Check History
+      match /grammarChecks/{checkId} {
+        allow get: if isOwner(userId) && isValidId(checkId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(checkId) &&
+          incoming().keys().hasAll(['originalText', 'correctedText', 'explanation', 'mistakesCount', 'createdAt']) &&
+          incoming().keys().hasOnly(['originalText', 'correctedText', 'explanation', 'mistakesCount', 'createdAt']) &&
+          isValidGrammarCheck(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(checkId);
+      }
+
+      // Speaking Practice History
+      match /speakingSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          incoming().keys().hasAll(['topic', 'transcript', 'feedback', 'score', 'createdAt']) &&
+          incoming().keys().hasOnly(['topic', 'transcript', 'feedback', 'score', 'createdAt']) &&
+          isValidSpeakingSession(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      // Interview Preparation Sessions
+      match /interviewSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          incoming().keys().hasAll(['jobRole', 'question', 'sampleAnswer', 'explanation', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['jobRole', 'question', 'sampleAnswer', 'explanation', 'userAnswer', 'aiFeedback', 'score', 'createdAt', 'updatedAt']) &&
+          isValidInterviewSession(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(sessionId) &&
+          isValidInterviewSession(incoming()) &&
+          incoming().jobRole == existing().jobRole &&
+          incoming().question == existing().question &&
+          incoming().sampleAnswer == existing().sampleAnswer &&
+          incoming().explanation == existing().explanation &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['userAnswer', 'aiFeedback', 'score', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      // Daily Vocabulary Sets (docId = YYYY-MM-DD)
+      match /dailyVocab/{dateKey} {
+        allow get: if isOwner(userId) && isValidDateKey(dateKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidDateKey(dateKey) &&
+          incoming().keys().hasAll(['dateKey', 'words', 'learnedWords', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['dateKey', 'words', 'learnedWords', 'createdAt', 'updatedAt']) &&
+          isValidDailyVocab(incoming(), dateKey);
+
+        allow update: if isOwner(userId) &&
+          isValidDateKey(dateKey) &&
+          isValidDailyVocab(incoming(), dateKey) &&
+          incoming().dateKey == existing().dateKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['learnedWords', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidDateKey(dateKey);
+      }
+
+      // Daily Activity Logs for Weekly Chart (docId = YYYY-MM-DD)
+      match /activityLogs/{dateKey} {
+        allow get: if isOwner(userId) && isValidDateKey(dateKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidDateKey(dateKey) &&
+          incoming().keys().hasAll(['dateKey', 'sessionsCount', 'grammarCount', 'speakingCount', 'vocabCount', 'interviewCount', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['dateKey', 'sessionsCount', 'grammarCount', 'speakingCount', 'vocabCount', 'interviewCount', 'createdAt', 'updatedAt']) &&
+          isValidActivityLog(incoming(), dateKey);
+
+        allow update: if isOwner(userId) &&
+          isValidDateKey(dateKey) &&
+          isValidActivityLog(incoming(), dateKey) &&
+          incoming().dateKey == existing().dateKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['sessionsCount', 'grammarCount', 'speakingCount', 'vocabCount', 'interviewCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidDateKey(dateKey);
+      }
+    }
+  }
+}

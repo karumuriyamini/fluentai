@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Personal learning stats and display metadata scoped strictly to one authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Learner display name" },
+        "photoUrl": { "type": "string", "description": "Optional Google avatar URL" },
+        "totalSessions": { "type": "integer", "description": "Total completed practice sessions" },
+        "grammarCorrections": { "type": "integer", "description": "Total grammar checks completed" },
+        "vocabularyLearned": { "type": "integer", "description": "Total vocabulary words marked learned" },
+        "speakingSessions": { "type": "integer", "description": "Total speaking practice sessions" },
+        "interviewSessions": { "type": "integer", "description": "Total interview practice items saved" },
+        "chatMessages": { "type": "integer", "description": "Total user chat messages sent" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "totalSessions", "grammarCorrections", "vocabularyLearned", "speakingSessions", "interviewSessions", "chatMessages", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Single AI English Coach chat turn owned by a user.",
+      "type": "object",
+      "properties": {
+        "sender": { "type": "string", "enum": ["USER", "AI"], "description": "Message author role" },
+        "text": { "type": "string", "description": "Message text in simple English or Telugu when requested" },
+        "teluguNote": { "type": "string", "description": "Optional Telugu explanation note" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["sender", "text", "createdAt"]
+    },
+    "GrammarCheck": {
+      "title": "GrammarCheck",
+      "description": "Saved grammar check result with original, corrected sentence, and explanation.",
+      "type": "object",
+      "properties": {
+        "originalText": { "type": "string", "description": "Original sentence entered by user" },
+        "correctedText": { "type": "string", "description": "AI-corrected English sentence" },
+        "explanation": { "type": "string", "description": "Explanation of grammar mistakes" },
+        "mistakesCount": { "type": "integer", "description": "Number of mistakes identified" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["originalText", "correctedText", "explanation", "mistakesCount", "createdAt"]
+    },
+    "SpeakingSession": {
+      "title": "SpeakingSession",
+      "description": "Completed speech-to-text practice attempt and AI coaching feedback.",
+      "type": "object",
+      "properties": {
+        "topic": { "type": "string", "description": "Daily conversation topic title" },
+        "transcript": { "type": "string", "description": "Recognized user speech transcript" },
+        "feedback": { "type": "string", "description": "AI feedback on grammar and sentence construction" },
+        "score": { "type": "integer", "description": "Clarity and grammar score from 0 to 100" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["topic", "transcript", "feedback", "score", "createdAt"]
+    },
+    "InterviewSession": {
+      "title": "InterviewSession",
+      "description": "Generated interview question, sample answer, user practice answer, and AI feedback.",
+      "type": "object",
+      "properties": {
+        "jobRole": { "type": "string", "description": "Target role such as Java Developer or HR" },
+        "question": { "type": "string", "description": "Interview question" },
+        "sampleAnswer": { "type": "string", "description": "Ideal sample answer" },
+        "explanation": { "type": "string", "description": "Why this answer works" },
+        "userAnswer": { "type": "string", "description": "Optional user practice answer" },
+        "aiFeedback": { "type": "string", "description": "Optional AI feedback on user answer" },
+        "score": { "type": "integer", "description": "Optional answer score 0 to 100" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["jobRole", "question", "sampleAnswer", "explanation", "createdAt", "updatedAt"]
+    },
+    "DailyVocab": {
+      "title": "DailyVocab",
+      "description": "Five daily English vocabulary words with Telugu meanings, examples, and learned status.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "description": "Date key formatted as YYYY-MM-DD" },
+        "words": { "type": "array", "description": "Five vocabulary word entries for the day" },
+        "learnedWords": { "type": "array", "description": "List of English words marked as learned" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["dateKey", "words", "learnedWords", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Daily activity counters used to render the user's weekly progress chart.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "description": "Date key formatted as YYYY-MM-DD" },
+        "sessionsCount": { "type": "integer", "description": "Practice sessions completed on date" },
+        "grammarCount": { "type": "integer", "description": "Grammar checks completed on date" },
+        "speakingCount": { "type": "integer", "description": "Speaking sessions completed on date" },
+        "vocabCount": { "type": "integer", "description": "Words learned on date" },
+        "interviewCount": { "type": "integer", "description": "Interview questions practiced on date" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["dateKey", "sessionsCount", "grammarCount", "speakingCount", "vocabCount", "interviewCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile and aggregate progress statistics."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Per-user AI English Coach conversation history."
+    },
+    "/users/{userId}/grammarChecks/{checkId}": {
+      "schema": { "$ref": "#/entities/GrammarCheck" },
+      "description": "Per-user grammar correction history."
+    },
+    "/users/{userId}/speakingSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SpeakingSession" },
+      "description": "Per-user speaking practice transcripts and AI feedback."
+    },
+    "/users/{userId}/interviewSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/InterviewSession" },
+      "description": "Per-user interview preparation questions and practice attempts."
+    },
+    "/users/{userId}/dailyVocab/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyVocab" },
+      "description": "Per-user daily five-word Telugu-assisted vocabulary sets."
+    },
+    "/users/{userId}/activityLogs/{dateKey}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Per-user daily activity counters for weekly progress chart."
+    }
+  }
+}

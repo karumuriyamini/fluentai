@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">FluentAI</string>
+    <string name="welcome_heading">Speak English with Confidence</string>
+    <string name="welcome_subtitle">Your personal AI English learning coach.</string>
+    <string name="get_started">Get Started</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_practice">Practice</string>
+    <string name="nav_vocabulary">Vocabulary</string>
+    <string name="nav_progress">Progress</string>
+    <string name="nav_profile">Profile</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_app_logo">FluentAI logo</string>
+    <string name="cd_welcome_hero">FluentAI speaking coach illustration</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_mic_start">Start speaking</string>
+    <string name="cd_mic_stop">Stop listening</string>
+    <string name="cd_prev_day">Previous day</string>
+    <string name="cd_next_day">Next day</string>
+</resources>
